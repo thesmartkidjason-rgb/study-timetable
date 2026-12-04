@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Study Timetable — HKU/CUHK/UST</title>
+  <meta name="description" content="Interactive & adjustable study timetable with satisfying click buttons for iPhone, iPad, and desktop." />
+  <meta name="theme-color" content="#F7B787" />
+
+  <!-- iOS / iPadOS PWA support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Study Timetable" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Friendly rounded typography + Traditional Chinese support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Confetti canvas for satisfying completions -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Peach Header Banner -->
+    <header class="hero-header">
+      <div class="hero-inner">
+        <div class="hero-left">
+          <div class="goal-wrap">
+            <input
+              id="goal-input"
+              class="goal-input"
+              type="text"
+              aria-label="Study goal"
+              spellcheck="false"
+            />
+          </div>
+          <h1 class="main-title">STUDY TIMETABLE</h1>
+        </div>
+
+        <!-- Cute Calico Cat Mascot (reacts on task completion!) -->
+        <button
+          id="mascot-btn"
+          class="mascot-wrap"
+          type="button"
+          title="Tap the cat!"
+          aria-label="Study cat mascot"
+        >
+          <svg class="cat-svg cat-header" viewBox="0 0 180 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Sparkles (shown on celebrate) -->
+            <g class="cat-sparkles">
+              <path d="M16 32L20 22L24 32L34 36L24 40L20 50L16 40L6 36Z" fill="#FFF7D6" stroke="#3A241A" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M156 26L159 19L162 26L169 29L162 32L159 39L156 32L149 29Z" fill="#FFF7D6" stroke="#3A241A" stroke-width="2" stroke-linejoin="round"/>
+            </g>
+            <!-- Joy lines -->
+            <path d="M148 52L162 42" stroke="#3A241A" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M154 64L168 62" stroke="#3A241A" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M151 77L163 82" stroke="#3A241A" stroke-width="3.2" stroke-linecap="round"/>
+
+            <!-- Left Ear -->
+            <path d="M44 58C38 35 45 14 54 14C63 14 76 28 82 40Z" fill="#FFFFFF" stroke="#3A241A" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M49 48C46 35 50 24 55 24C60 24 68 33 71 40Z" fill="#F9B7B2"/>
+
+            <!-- Right Ear (Calico orange patch) -->
+            <path d="M134 58C140 35 133 14 124 14C115 14 102 28 96 40Z" fill="#E89158" stroke="#3A241A" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M129 48C132 35 128 24 123 24C118 24 110 33 107 40Z" fill="#F9B7B2"/>
+
+            <!-- Head Base -->
+            <ellipse cx="89" cy="84" rx="54" ry="46" fill="#FFFFFF" stroke="#3A241A" stroke-width="4"/>
+
+            <!-- Calico Patches -->
+            <path d="M41 64C46 47 62 39 74 41C68 54 58 64 41 64Z" fill="#7D5A47"/>
+            <path d="M103 40C121 41 136 53 141 72C127 72 111 63 103 40Z" fill="#E89158"/>
+            <path d="M119 46C128 50 136 58 140 68C131 67 123 59 119 46Z" fill="#7D5A47" opacity="0.85"/>
+
+            <!-- Blush cheeks -->
+            <ellipse cx="53" cy="91" rx="9" ry="5.5" fill="#F9A8A8" opacity="0.85"/>
+            <ellipse cx="125" cy="91" rx="9" ry="5.5" fill="#F9A8A8" opacity="0.85"/>
+
+            <!-- Happy > < eyes -->
+            <path d="M54 71L68 78L54 85" stroke="#3A241A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M124 71L110 78L124 85" stroke="#3A241A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Big happy open mouth -->
+            <path d="M74 88C74 84 82 81 89 81C96 81 104 84 104 88C104 104 98 112 89 112C80 112 74 104 74 88Z" fill="#9E2A2B" stroke="#3A241A" stroke-width="3.5"/>
+            <path d="M79 101C83 96 95 96 99 101C97 108 93 111 89 111C85 111 81 108 79 101Z" fill="#F28482"/>
+
+            <!-- Cute raised paws -->
+            <ellipse cx="54" cy="126" rx="15" ry="13" fill="#FFFFFF" stroke="#3A241A" stroke-width="4"/>
+            <ellipse cx="54" cy="127" rx="6" ry="5" fill="#F9B7B2"/>
+            <ellipse cx="124" cy="126" rx="15" ry="13" fill="#FFFFFF" stroke="#3A241A" stroke-width="4"/>
+            <ellipse cx="124" cy="127" rx="6" ry="5" fill="#F9B7B2"/>
+          </svg>
+          <span id="mascot-toast" class="mascot-toast" aria-live="polite"></span>
+        </button>
+
+        <!-- Name & Year Pill Fields -->
+        <div class="hero-meta">
+          <label class="meta-pill">
+            <span class="meta-label">Name:</span>
+            <input id="name-input" type="text" placeholder="Your name" autocomplete="off" />
+          </label>
+          <label class="meta-pill meta-pill-year">
+            <span class="meta-label">Year:</span>
+            <input id="year-input" type="text" placeholder="2026-27" autocomplete="off" />
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Interactive Workspace -->
+    <main class="main-content">
+      <!-- Control Bar: Progress, View Switcher, Sound Selector, Actions -->
+      <section class="control-bar" aria-label="Timetable controls">
+        <div class="progress-card">
+          <div class="progress-top">
+            <span class="progress-label">Weekly Progress</span>
+            <span id="progress-text" class="progress-count">0 / 0 done</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-wrap">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <!-- View Toggle -->
+          <div class="segmented" role="group" aria-label="View mode">
+            <button id="view-week-btn" class="seg-btn active" type="button" data-view="week">Week Grid</button>
+            <button id="view-day-btn" class="seg-btn" type="button" data-view="day">Day Focus</button>
+          </div>
+
+          <!-- Sound Controls -->
+          <div class="sound-group">
+            <button id="sound-toggle-btn" class="pill-btn sound-btn active" type="button" aria-pressed="true" title="Toggle click sound">
+              <span id="sound-icon" aria-hidden="true">🔊</span>
+              <span id="sound-label">Sound On</span>
+            </button>
+            <select id="sound-style-select" class="pill-select" aria-label="Click sound style" title="Choose click sound">
+              <option value="mechanical">Mechanical Click</option>
+              <option value="bubble">Bubble Pop</option>
+              <option value="chime">Crisp Bell</option>
+              <option value="soft">Soft Tactile</option>
+            </select>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="util-group">
+            <button id="edit-mode-btn" class="pill-btn" type="button" aria-pressed="false" title="Adjust timetable slots, themes, and tasks">
+              <span>✏️</span> Adjust
+            </button>
+            <button id="new-week-btn" class="pill-btn" type="button" title="Uncheck all tasks for a fresh week">
+              <span>🔄</span> New Week
+            </button>
+            <button id="settings-btn" class="pill-btn icon-only-sm" type="button" title="Settings, rows, & backup">
+              <span>⚙️</span> <span class="hide-xs">Settings</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Adjust Mode Helper Banner -->
+      <div id="adjust-banner" class="adjust-banner hidden" role="status">
+        <div class="adjust-banner-left">
+          <strong>Adjust Mode Active:</strong> Tap any day theme or task to edit, reorder with ▲▼, delete with ✕, or add new tasks & rows.
+        </div>
+        <div class="adjust-banner-right">
+          <div class="row-stepper" title="Number of rows in Week Grid">
+            <span>Rows:</span>
+            <button id="rows-dec-btn" class="mini-step-btn" type="button" aria-label="Decrease rows">−</button>
+            <span id="rows-count-display">12</span>
+            <button id="rows-inc-btn" class="mini-step-btn" type="button" aria-label="Increase rows">+</button>
+          </div>
+          <button id="done-adjust-btn" class="pill-btn primary" type="button">Done Adjusting</button>
+        </div>
+      </div>
+
+      <!-- DAY FOCUS VIEW (great for iPhone & focused daily study) -->
+      <section id="day-view" class="day-view hidden" aria-label="Daily focus view">
+        <div id="day-tabs" class="day-tabs" role="tablist" aria-label="Days of the week"></div>
+        <div id="day-focus-card" class="day-focus-card"></div>
+      </section>
+
+      <!-- WEEK GRID VIEW (faithful to PDF, adjustable & interactive) -->
+      <section id="week-view" class="week-view" aria-label="Weekly timetable grid">
+        <div class="grid-scroll-hint">← Swipe horizontally to view all 7 days →</div>
+        <div class="table-scroller">
+          <table class="timetable-grid" id="timetable-grid">
+            <thead id="grid-head"></thead>
+            <tbody id="grid-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- NOTES / BREAK-TIME TASKS SECTION -->
+      <section class="notes-section" aria-label="Break-time tasks and notes">
+        <div class="notes-header">
+          <div class="notes-title-group">
+            <h2 class="notes-heading">Notes</h2>
+            <input
+              id="notes-subtitle-input"
+              class="notes-subtitle-input"
+              type="text"
+              aria-label="Notes description"
+            />
+          </div>
+          <div class="notes-actions">
+            <button id="random-break-btn" class="pill-btn accent-btn" type="button">
+              <span>🎲</span> Random Pick
+            </button>
+            <button id="add-note-btn" class="pill-btn" type="button">
+              <span>＋</span> Add Break Task
+            </button>
+          </div>
+        </div>
+
+        <div id="notes-grid" class="notes-grid"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Peach Footer Banner with Waving Cat -->
+    <footer class="footer-banner">
+      <div class="footer-inner">
+        <p class="footer-tip">
+          💡 On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> to use like an app. Make sure Silent Mode is off to hear clicks!
+        </p>
+      </div>
+      <!-- Waving Calico Cat in bottom right -->
+      <div class="footer-cat" aria-hidden="true">
+        <svg class="cat-svg cat-footer" viewBox="0 0 150 115" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left Ear -->
+          <path d="M56 44C51 24 58 8 66 8C74 8 84 20 88 30Z" fill="#FFFFFF" stroke="#3A241A" stroke-width="3.8" stroke-linejoin="round"/>
+          <path d="M61 36C58 26 62 17 66 17C70 17 77 24 79 30Z" fill="#F9B7B2"/>
+          <!-- Right Ear -->
+          <path d="M132 44C137 24 130 8 122 8C114 8 104 20 100 30Z" fill="#E89158" stroke="#3A241A" stroke-width="3.8" stroke-linejoin="round"/>
+          <path d="M127 36C130 26 126 17 122 17C118 17 111 24 109 30Z" fill="#F9B7B2"/>
+          <!-- Head -->
+          <ellipse cx="94" cy="70" rx="46" ry="38" fill="#FFFFFF" stroke="#3A241A" stroke-width="3.8"/>
+          <!-- Calico patches -->
+          <path d="M107 34C122 36 134 47 139 63C126 63 113 55 107 34Z" fill="#E89158"/>
+          <path d="M54 50C59 38 71 33 81 35C76 45 67 52 54 50Z" fill="#7D5A47"/>
+          <!-- Happy closed arc eyes -->
+          <path d="M66 66C69 59 79 59 82 66" stroke="#3A241A" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M106 66C109 59 119 59 122 66" stroke="#3A241A" stroke-width="3.8" stroke-linecap="round"/>
+          <!-- Blush -->
+          <ellipse cx="64" cy="76" rx="7" ry="4.5" fill="#F9A8A8" opacity="0.85"/>
+          <ellipse cx="124" cy="76" rx="7" ry="4.5" fill="#F9A8A8" opacity="0.85"/>
+          <!-- Cute w mouth -->
+          <path d="M84 74C86 79 91 79 94 74C97 79 102 79 104 74" stroke="#3A241A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Waving paw -->
+          <g class="waving-paw">
+            <path d="M22 108C14 90 16 68 29 64C42 60 52 76 50 96C49 104 44 109 38 111Z" fill="#F8C8A0" stroke="#3A241A" stroke-width="3.8" stroke-linejoin="round"/>
+            <ellipse cx="32" cy="88" rx="7" ry="6" fill="#F29E9B"/>
+            <circle cx="24" cy="76" r="3.2" fill="#F29E9B"/>
+            <circle cx="32" cy="73" r="3.2" fill="#F29E9B"/>
+            <circle cx="40" cy="76" r="3.2" fill="#F29E9B"/>
+          </g>
+        </svg>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div id="task-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="task-modal-title">Edit Task</h3>
+        <button id="task-modal-close" class="modal-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="task-modal-form" class="modal-body">
+        <label class="field-group">
+          <span>Task Name</span>
+          <input id="modal-task-text" type="text" required placeholder="e.g. Maths Paper 1 and 2" autocomplete="off" />
+        </label>
+        <div class="field-row" id="modal-day-row">
+          <label class="field-group">
+            <span>Day</span>
+            <select id="modal-task-day"></select>
+          </label>
+          <label class="field-group">
+            <span>Slot #</span>
+            <select id="modal-task-slot"></select>
+          </label>
+        </div>
+        <label class="field-group">
+          <span>Subject Color Tag</span>
+          <div id="modal-color-picker" class="color-picker"></div>
+        </label>
+        <div class="modal-footer">
+          <button id="modal-delete-btn" class="pill-btn danger-btn hidden" type="button">Delete</button>
+          <div class="modal-footer-right">
+            <button id="modal-cancel-btn" class="pill-btn" type="button">Cancel</button>
+            <button class="pill-btn primary" type="submit">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settings-modal-title">Timetable Settings & Sync</h3>
+        <button id="settings-modal-close" class="modal-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <strong>Grid Rows</strong>
+            <p class="setting-desc">How many numbered slots (1–16) show in the Week Grid.</p>
+          </div>
+          <div class="row-stepper">
+            <button id="settings-rows-dec" class="mini-step-btn" type="button">−</button>
+            <span id="settings-rows-val">12</span>
+            <button id="settings-rows-inc" class="mini-step-btn" type="button">+</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Compact Empty Rows</strong>
+            <p class="setting-desc">Hide blank rows below your last task in Week Grid.</p>
+          </div>
+          <label class="switch">
+            <input id="compact-rows-toggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Transfer Between iPhone & iPad</strong>
+            <p class="setting-desc">Export your customized timetable or import a backup file.</p>
+          </div>
+          <div class="setting-btns">
+            <button id="export-json-btn" class="pill-btn" type="button">Export</button>
+            <button id="import-json-btn" class="pill-btn" type="button">Import</button>
+            <input id="import-json-file" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="setting-row setting-danger">
+          <div>
+            <strong>Restore Original Timetable</strong>
+            <p class="setting-desc">Reset everything back to the original HKU/CUHK/UST template.</p>
+          </div>
+          <button id="reset-default-btn" class="pill-btn danger-btn" type="button">Reset All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./sound.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
