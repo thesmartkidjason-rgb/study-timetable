@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#F7B787"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#FFFBF7" stroke="#352117" stroke-width="14"/>
+  <!-- Ears -->
+  <path d="M138 208C122 146 144 96 168 96C192 96 228 134 242 164Z" fill="#FFFFFF" stroke="#352117" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M153 184C144 150 156 122 170 122C184 122 204 146 212 166Z" fill="#F9B7B2"/>
+  <path d="M374 208C390 146 368 96 344 96C320 96 284 134 270 164Z" fill="#E89158" stroke="#352117" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M359 184C368 150 356 122 342 122C328 122 308 146 300 166Z" fill="#F9B7B2"/>
+  <!-- Head -->
+  <ellipse cx="256" cy="276" rx="146" ry="122" fill="#FFFFFF" stroke="#352117" stroke-width="14"/>
+  <!-- Patches -->
+  <path d="M126 226C140 180 184 156 216 162C200 198 172 224 126 226Z" fill="#7D5A47"/>
+  <path d="M294 160C342 164 382 198 394 248C356 248 314 222 294 160Z" fill="#E89158"/>
+  <!-- Eyes -->
+  <path d="M162 246L200 264L162 282" stroke="#352117" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M350 246L312 264L350 282" stroke="#352117" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- Blush -->
+  <ellipse cx="160" cy="304" rx="22" ry="13" fill="#F9A8A8" opacity="0.85"/>
+  <ellipse cx="352" cy="304" rx="22" ry="13" fill="#F9A8A8" opacity="0.85"/>
+  <!-- Mouth -->
+  <path d="M218 294C218 282 238 274 256 274C274 274 294 282 294 294C294 334 278 354 256 354C234 354 218 334 218 294Z" fill="#9E2A2B" stroke="#352117" stroke-width="12"/>
+  <path d="M232 326C242 312 270 312 280 326C274 344 266 351 256 351C246 351 238 344 232 326Z" fill="#F28482"/>
+  <!-- Green Check Badge -->
+  <circle cx="386" cy="386" r="72" fill="#45B97C" stroke="#352117" stroke-width="14"/>
+  <polyline points="352 388 376 412 422 362" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
