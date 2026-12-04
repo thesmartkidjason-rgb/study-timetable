@@ -307,8 +307,32 @@ select {
 .progress-top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
+}
+
+.progress-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.save-status {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #2f8b5a;
+  background: #eaf8f0;
+  border: 1px solid #bde5ce;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.save-status.saving {
+  color: #a65b1f;
+  background: #fff3e4;
+  border-color: #f0c9a3;
 }
 
 .progress-label {
@@ -1438,7 +1462,8 @@ select {
 .setting-btns {
   display: flex;
   gap: 6px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* Toggle Switch */

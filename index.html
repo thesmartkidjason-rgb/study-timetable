@@ -120,7 +120,10 @@
         <div class="progress-card">
           <div class="progress-top">
             <span class="progress-label">Weekly Progress</span>
-            <span id="progress-text" class="progress-count">0 / 0 done</span>
+            <div class="progress-meta-right">
+              <span id="save-status" class="save-status" aria-live="polite">✓ Auto-saved</span>
+              <span id="progress-text" class="progress-count">0 / 0 done</span>
+            </div>
           </div>
           <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-wrap">
             <div id="progress-fill" class="progress-fill"></div>
@@ -335,9 +338,10 @@
         <div class="setting-row">
           <div>
             <strong>Transfer Between iPhone & iPad</strong>
-            <p class="setting-desc">Export your customized timetable or import a backup file.</p>
+            <p class="setting-desc">Copy a sync link to open on your other device, or export/import a backup file.</p>
           </div>
           <div class="setting-btns">
+            <button id="copy-sync-link-btn" class="pill-btn primary" type="button">🔗 Copy Sync Link</button>
             <button id="export-json-btn" class="pill-btn" type="button">Export</button>
             <button id="import-json-btn" class="pill-btn" type="button">Import</button>
             <input id="import-json-file" type="file" accept="application/json" class="hidden" />

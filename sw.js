@@ -1,4 +1,4 @@
-const CACHE_NAME = 'study-timetable-cache-v1';
+const CACHE_NAME = 'study-timetable-cache-v2';
 const ASSETS = [
   './',
   './index.html',

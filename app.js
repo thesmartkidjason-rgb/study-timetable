@@ -4,6 +4,93 @@
  */
 (function () {
   const STORAGE_KEY = 'hkdse_study_timetable_v1';
+  const IDB_NAME = 'StudyTimetableDB';
+  const IDB_STORE = 'stateStore';
+  const IDB_KEY = 'timetableState';
+
+  // Request persistent storage on iPhone/iPad/desktop browsers so data isn't evicted
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  function openIdb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('No IndexedDB'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function saveToIndexedDB(data) {
+    openIdb()
+      .then((db) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(data, IDB_KEY);
+      })
+      .catch(() => {});
+  }
+
+  function loadFromIndexedDB() {
+    return openIdb()
+      .then(
+        (db) =>
+          new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          })
+      )
+      .catch(() => null);
+  }
+
+  // UTF-8 safe base64url encode/decode for Sync Link between iPhone & iPad
+  function encodeStateForUrl(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach((b) => {
+      bin += String.fromCharCode(b);
+    });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeStateFromUrl(encoded) {
+    const padded = encoded.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encoded.length + 3) % 4);
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  function normalizeState(parsed) {
+    const fallback = createDefaultState();
+    if (!parsed || !Array.isArray(parsed.days) || parsed.days.length !== 7) {
+      return null;
+    }
+    return {
+      ...fallback,
+      ...parsed,
+      days: parsed.days.map((d, idx) => ({
+        theme: typeof d.theme === 'string' ? d.theme : fallback.days[idx].theme,
+        tasks: Array.isArray(d.tasks) ? d.tasks : [],
+      })),
+      notes: Array.isArray(parsed.notes) ? parsed.notes : fallback.notes,
+    };
+  }
 
   const DAY_META = [
     { key: 'sun', name: 'SUNDAY', short: 'SUN' },
@@ -113,20 +200,8 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultState();
-      const parsed = JSON.parse(raw);
-      const fallback = createDefaultState();
-      if (!parsed || !Array.isArray(parsed.days) || parsed.days.length !== 7) {
-        return fallback;
-      }
-      return {
-        ...fallback,
-        ...parsed,
-        days: parsed.days.map((d, idx) => ({
-          theme: typeof d.theme === 'string' ? d.theme : fallback.days[idx].theme,
-          tasks: Array.isArray(d.tasks) ? d.tasks : [],
-        })),
-        notes: Array.isArray(parsed.notes) ? parsed.notes : fallback.notes,
-      };
+      const normalized = normalizeState(JSON.parse(raw));
+      return normalized || createDefaultState();
     } catch (_) {
       return createDefaultState();
     }
@@ -138,13 +213,28 @@
   let toastTimer = null;
   let mascotToastTimer = null;
   let randomPickTimer = null;
+  let saveIndicatorTimer = null;
+
+  function flashSaveStatus() {
+    if (!el || !el.saveStatus) return;
+    el.saveStatus.textContent = '✓ Saved';
+    el.saveStatus.classList.add('saving');
+    clearTimeout(saveIndicatorTimer);
+    saveIndicatorTimer = setTimeout(() => {
+      el.saveStatus.classList.remove('saving');
+      el.saveStatus.textContent = '✓ Auto-saved';
+    }, 900);
+  }
 
   function saveState() {
+    state.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
       // Ignore storage quota errors in private browsing
     }
+    saveToIndexedDB(state);
+    flashSaveStatus();
   }
 
   // DOM References
@@ -154,6 +244,7 @@
     yearInput: document.getElementById('year-input'),
     mascotBtn: document.getElementById('mascot-btn'),
     mascotToast: document.getElementById('mascot-toast'),
+    saveStatus: document.getElementById('save-status'),
     progressText: document.getElementById('progress-text'),
     progressFill: document.getElementById('progress-fill'),
     progressBarWrap: document.getElementById('progress-bar-wrap'),
@@ -200,6 +291,7 @@
     settingsRowsInc: document.getElementById('settings-rows-inc'),
     settingsRowsVal: document.getElementById('settings-rows-val'),
     compactRowsToggle: document.getElementById('compact-rows-toggle'),
+    copySyncLinkBtn: document.getElementById('copy-sync-link-btn'),
     exportJsonBtn: document.getElementById('export-json-btn'),
     importJsonBtn: document.getElementById('import-json-btn'),
     importJsonFile: document.getElementById('import-json-file'),
@@ -524,6 +616,10 @@
       input.value = state.days[dayIdx].theme;
       input.placeholder = 'Theme...';
       input.setAttribute('aria-label', `${meta.name} theme`);
+      input.addEventListener('input', () => {
+        state.days[dayIdx].theme = input.value;
+        saveState();
+      });
       input.addEventListener('change', () => {
         state.days[dayIdx].theme = input.value.trim();
         saveState();
@@ -725,6 +821,10 @@
     themeInput.value = day.theme;
     themeInput.placeholder = 'Day theme...';
     themeInput.setAttribute('aria-label', `${meta.name} theme`);
+    themeInput.addEventListener('input', () => {
+      state.days[activeIdx].theme = themeInput.value;
+      saveState();
+    });
     themeInput.addEventListener('change', () => {
       state.days[activeIdx].theme = themeInput.value.trim();
       saveState();
@@ -1255,6 +1355,23 @@
     renderWeekGrid();
   });
 
+  el.copySyncLinkBtn.addEventListener('click', async () => {
+    try {
+      const encoded = encodeStateForUrl(state);
+      const baseUrl = window.location.href.split('#')[0];
+      const syncUrl = `${baseUrl}#sync=${encoded}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(syncUrl);
+        showToast('🔗 Sync link copied! Open it on your iPhone/iPad to transfer changes.');
+      } else {
+        window.prompt('Copy this Sync Link and open it on your other device:', syncUrl);
+      }
+      window.soundEngine.playTick(760);
+    } catch (_) {
+      showToast('Could not copy sync link — try Export instead.');
+    }
+  });
+
   el.exportJsonBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1312,6 +1429,38 @@
     }
   });
 
+  // Safety flush when iOS Safari backgrounds or closes the page
+  window.addEventListener('pagehide', () => saveState());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveState();
+  });
+
+  // Check if opened via a Sync Link (#sync=...) from another device
+  function applySyncLinkIfPresent() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#sync=')) return false;
+    try {
+      const encoded = hash.slice('#sync='.length);
+      const decoded = normalizeState(decodeStateFromUrl(encoded));
+      if (!decoded) return false;
+      const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+      const proceed = !hasLocal || window.confirm('Load the timetable from this Sync Link? This will replace the current timetable on this device.');
+      if (proceed) {
+        state = decoded;
+        saveState();
+        renderAll();
+        showToast('✨ Synced timetable loaded & saved!');
+      }
+      // Clean up the long hash from the URL bar
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // Register Service Worker for offline iPhone/iPad PWA use on GitHub Pages
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     window.addEventListener('load', () => {
@@ -1319,6 +1468,25 @@
     });
   }
 
-  // Initial Render
+  // Initial Render + IndexedDB fallback recovery if localStorage was ever cleared
   renderAll();
+  const syncedFromUrl = applySyncLinkIfPresent();
+  if (!syncedFromUrl) {
+    const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+    loadFromIndexedDB().then((idbData) => {
+      const recovered = normalizeState(idbData);
+      if (!recovered) {
+        saveToIndexedDB(state);
+        return;
+      }
+      // Restore from IndexedDB if localStorage was empty or older
+      if (!hasLocal || (recovered.updatedAt && (!state.updatedAt || recovered.updatedAt > state.updatedAt))) {
+        state = recovered;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+        renderAll();
+      }
+    });
+  }
 })();
